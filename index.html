@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Earn Mini WebApp</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Firebase Web SDK (Compat Mode) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <!-- Monetag Ad Script (Optional Tag Placeholder) -->
+  <script src="https://alwingulla.com/88/tag.min.js" data-zone="12345" async data-cfasync="false"></script>
+
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #0f172a);
+      --card-bg: var(--tg-theme-secondary-bg-color, #1e293b);
+      --text-color: var(--tg-theme-text-color, #f8fafc);
+      --hint-color: var(--tg-theme-hint-color, #94a3b8);
+      --primary-color: var(--tg-theme-button-color, #6366f1);
+      --primary-text: var(--tg-theme-button-text-color, #ffffff);
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --danger-color: #ef4444;
+      --border-color: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      padding-bottom: 80px; /* Space for bottom nav */
+      overflow-x: hidden;
+    }
+
+    /* HEADER & USER PROFILE */
+    .header-card {
+      background: var(--card-bg);
+      padding: 16px;
+      margin: 12px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .user-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary-color);
+      background: #334155;
+    }
+
+    .user-info h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .user-info p {
+      font-size: 12px;
+      color: var(--hint-color);
+    }
+
+    /* ANNOUNCEMENT BANNER */
+    .announcement-banner {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(16, 185, 129, 0.15));
+      border: 1px solid var(--primary-color);
+      margin: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: pulse 2s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { border-color: var(--primary-color); }
+      100% { border-color: var(--success-color); }
+    }
+
+    .announcement-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-color);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* GRID & CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 12px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-title {
+      font-size: 12px;
+      color: var(--hint-color);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-color);
+    }
+
+    /* SECTION TITLES */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 16px 12px 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* TASK CARDS */
+    .task-card {
+      background: var(--card-bg);
+      margin: 10px 12px;
+      padding: 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .task-details h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .task-type {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #334155;
+      color: var(--hint-color);
+      margin-bottom: 4px;
+    }
+
+    .task-reward {
+      font-size: 13px;
+      color: var(--warning-color);
+      font-weight: 700;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      background: var(--primary-color);
+      color: var(--primary-text);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:active {
+      opacity: 0.8;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success-color);
+      color: #fff;
+    }
+
+    .btn-disabled {
+      background: #475569 !important;
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+    }
+
+    /* FORMS & INPUTS */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--hint-color);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary-color);
+    }
+
+    /* REFERRAL CARD */
+    .ref-box {
+      background: var(--card-bg);
+      margin: 12px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+    }
+
+    .ref-input-container {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* TAB CONTENT & BOTTOM NAV */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      z-index: 1000;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--hint-color);
+      font-size: 11px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      width: 25%;
+    }
+
+    .nav-item .icon {
+      font-size: 18px;
+    }
+
+    .nav-item.active {
+      color: var(--primary-color);
+      font-weight: 700;
+    }
+
+    /* TOAST NOTIFICATIONS */
+    #toastContainer {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 90%;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      border-left: 4px solid var(--primary-color);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      animation: slideDown 0.3s ease;
+    }
+
+    .toast.success { border-left-color: var(--success-color); }
+    .toast.error { border-left-color: var(--danger-color); }
+    .toast.warning { border-left-color: var(--warning-color); }
+
+    @keyframes slideDown {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px;
+      color: var(--hint-color);
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning-color); }
+    .badge-approved { background: rgba(16, 185, 129, 0.2); color: var(--success-color); }
+    .badge-rejected { background: rgba(239, 68, 68, 0.2); color: var(--danger-color); }
+  </style>
+</head>
+<body>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer"></div>
+
+  <!-- TAB 1: USER DASHBOARD -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="header-card">
+      <img id="dashAvatar" src="https://via.placeholder.com/50?text=User" class="user-avatar" alt="Profile">
+      <div class="user-info">
+        <h3 id="dashName">Telegram User</h3>
+        <p id="dashId">ID: -------</p>
+      </div>
+    </div>
+
+    <!-- ANNOUNCEMENT BANNER -->
+    <div class="announcement-banner">
+      <span>📢</span>
+      <div id="dashAnnouncement" class="announcement-text">Loading updates...</div>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">Total Balance</div>
+        <div class="stat-value" id="statCoins">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Total Referrals</div>
+        <div class="stat-value" id="statReferrals">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Withdrawals</div>
+        <div class="stat-value" id="statWithdrawals">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Tasks Done</div>
+        <div class="stat-value" id="statTasks">0</div>
+      </div>
+    </div>
+
+    <!-- QUICK TASKS -->
+    <div class="section-title">
+      <span>🔥 Quick Action Tasks</span>
+      <span style="font-size: 12px; color: var(--primary-color); cursor: pointer;" onclick="switchTabs('tasks')">See All ↗</span>
+    </div>
+    <div id="quickTasksContainer">
+      <div class="empty-state">Loading tasks...</div>
+    </div>
+
+    <!-- REFERRAL BOX -->
+    <div class="ref-box">
+      <h4 style="font-size: 14px; margin-bottom: 4px;">🎁 Invite & Earn</h4>
+      <p style="font-size: 12px; color: var(--hint-color);">Share your referral link with friends to earn bonus coins!</p>
+      <div class="ref-input-container">
+        <input type="text" id="dashRefLink" class="form-control" readonly value="https://t.me/your_bot?start=123">
+        <button class="btn" onclick="copyReferralLink()">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: TASK SECTION -->
+  <div id="tab-tasks" class="tab-content">
+    <div style="padding: 12px 12px 4px 12px;">
+      <input type="text" id="taskSearchInput" class="form-control" placeholder="🔍 Search tasks by name or type..." oninput="renderAllTasks()">
+    </div>
+
+    <!-- PERMANENT MONETAG ADS TASK -->
+    <div class="task-card" style="border-color: var(--primary-color); background: linear-gradient(135deg, #1e293b, #2a1b4e);">
+      <div class="task-details">
+        <span class="task-type" style="background: var(--primary-color); color: #fff;">SPECIAL AD</span>
+        <h4>🎬 Watch Video Ad</h4>
+        <div class="task-reward">+50 Coins / Watch</div>
+      </div>
+      <div class="task-actions">
+        <button class="btn btn-success" onclick="watchAdTask()">Watch & Earn</button>
+      </div>
+    </div>
+
+    <div class="section-title">Available Tasks</div>
+    <div id="allTasksContainer">
+      <div class="empty-state">Loading all tasks...</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: WITHDRAWAL SECTION -->
+  <div id="tab-withdrawals" class="tab-content">
+    <div class="ref-box" style="margin-top: 16px;">
+      <h3 style="margin-bottom: 14px; font-size: 16px;">💸 Request Withdrawal</h3>
+      <form id="withdrawalForm" onsubmit="submitWithdrawal(event)">
+        <div class="form-group">
+          <label>UPI ID (e.g. example@upi)</label>
+          <input type="text" id="withdrawUpi" class="form-control" placeholder="enter your UPI ID" required>
+        </div>
+        <div class="form-group">
+          <label>Amount (Coins / ₹)</label>
+          <input type="number" id="withdrawAmount" class="form-control" placeholder="min withdrawal amount" min="1" required>
+        </div>
+        <button type="submit" class="btn btn-block btn-success">Submit Request</button>
+      </form>
+    </div>
+
+    <div class="section-title">Recent Withdrawals</div>
+    <div id="recentWithdrawalsContainer">
+      <div class="empty-state">No withdrawal requests yet.</div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PROFILE SECTION -->
+  <div id="tab-profile" class="tab-content">
+    <div class="header-card" style="flex-direction: column; text-align: center; padding: 24px;">
+      <img id="profAvatar" src="https://via.placeholder.com/50?text=User" class="user-avatar" style="width: 70px; height: 70px;" alt="Profile">
+      <div class="user-info" style="margin-top: 8px;">
+        <h2 id="profName">Telegram User</h2>
+        <p id="profId">ID: -------</p>
+      </div>
+    </div>
+
+    <div class="ref-box">
+      <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+        <span style="color: var(--hint-color); font-size: 13px;">Referred By</span>
+        <span id="profRefferBy" style="font-weight: 600; font-size: 13px;">None</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+        <span style="color: var(--hint-color); font-size: 13px;">Total Referrals</span>
+        <span id="profReferrals" style="font-weight: 600; font-size: 13px;">0</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+        <span style="color: var(--hint-color); font-size: 13px;">Total Withdrawals</span>
+        <span id="profWithdrawals" style="font-weight: 600; font-size: 13px;">₹0</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+        <span style="color: var(--hint-color); font-size: 13px;">Total Coins</span>
+        <span id="profCoins" style="font-weight: 600; font-size: 13px; color: var(--warning-color);">0</span>
+      </div>
+    </div>
+
+    <div style="padding: 0 12px; display: flex; flex-direction: column; gap: 10px;">
+      <button class="btn btn-block btn-secondary" onclick="copyReferralLink()">📋 Copy My Referral Link</button>
+      <button class="btn btn-block" onclick="createOrFetchUser()">↻ Refresh Profile</button>
+    </div>
+  </div>
+
+  <!-- FIXED BOTTOM NAVIGATION BAR -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="switchTabs('dashboard', this)">
+      <span class="icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="switchTabs('tasks', this)">
+      <span class="icon">📋</span>
+      <span>Tasks</span>
+    </button>
+    <button class="nav-item" onclick="switchTabs('withdrawals', this)">
+      <span class="icon">💸</span>
+      <span>Withdraw</span>
+    </button>
+    <button class="nav-item" onclick="switchTabs('profile', this)">
+      <span class="icon">👤</span>
+      <span>Profile</span>
+    </button>
+  </div>
+
+  <!-- INLINE JAVASCRIPT LOGIC -->
+  <script>
+    // ==========================================
+    // CONFIGURATION & PLACEHOLDERS
+    // ==========================================
+
+    /* REPLACE WITH YOUR TELEGRAM BOT USERNAME (without @) */
+    const BOT_USERNAME = "rox_task_bot";
+
+    /* FIREBASE CONFIGURATION PLACEHOLDER */
+  
+   const firebaseConfig = {
+  apiKey: "AIzaSyA31mxhzP9wCSiGF9UEc3hNtun5_7sjzNA",
+  authDomain: "rox-task-bot-73fbe.firebaseapp.com",
+  projectId: "rox-task-bot-73fbe",
+  storageBucket: "rox-task-bot-73fbe.firebasestorage.app",
+  messagingSenderId: "544132881063",
+  appId: "1:544132881063:web:7145408b544255e8a95982"
+};
+
+    // Global State
+    let tgUser = null;
+    let startParam = null;
+    let db = null;
+    let currentUserData = null;
+    let allTasks = [];
+    let userClaimedTasks = new Set();
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTelegram();
+      initFirebase();
+    });
+
+    function initTelegram() {
+      if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        const initData = tg.initDataUnsafe || {};
+        tgUser = initData.user || {
+          id: "123456789", // Fallback test ID for web browser testing
+          first_name: "Demo User",
+          photo_url: "https://via.placeholder.com/50?text=User"
+        };
+
+        // Extract referral start parameter
+        startParam = initData.start_param || getUrlParameter('start');
+      } else {
+        // Local Browser testing fallback
+        tgUser = { id: "123456789", first_name: "Test User", photo_url: "" };
+        startParam = getUrlParameter('start');
+      }
+    }
+
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.firestore();
+        createOrFetchUser();
+        setupRealtimeListeners();
+      } catch (err) {
+        console.error("Firebase Initialization Error:", err);
+        showToast("Firebase Config Error! Update placeholders.", "error");
+      }
+    }
+
+    // ==========================================
+    // USER MANAGEMENT & REALTIME LISTENERS
+    // ==========================================
+
+    async function createOrFetchUser() {
+      if (!tgUser || !tgUser.id) return;
+      const userIdStr = tgUser.id.toString();
+      const userRef = db.collection('users').doc(userIdStr);
+
+      try {
+        const doc = await userRef.get();
+        if (!doc.exists) {
+          // New User Creation with Referral handling
+          let refBy = null;
+          if (startParam && startParam !== userIdStr) {
+            refBy = startParam;
+          }
+
+          const newUser = {
+            id: userIdStr,
+            name: tgUser.first_name || 'User',
+            photoURL: tgUser.photo_url || '',
+            coins: 0,
+            reffer: 0,
+            refferBy: refBy, // Handled backend worker for rewards
+            tasksCompleted: 0,
+            totalWithdrawals: 0
+          };
+
+          await userRef.set(newUser);
+        }
+      } catch (err) {
+        console.error("User Sync Error:", err);
+      }
+    }
+
+    function setupRealtimeListeners() {
+      if (!tgUser || !tgUser.id) return;
+      const userIdStr = tgUser.id.toString();
+
+      // 1. Listen to Current User Doc
+      db.collection('users').doc(userIdStr).onSnapshot(doc => {
+        if (doc.exists) {
+          currentUserData = doc.data();
+          renderDashboard();
+          renderProfile();
+        }
+      });
+
+      // 2. Listen to User Claims
+      db.collection('user_claims').where('userId', '==', userIdStr).onSnapshot(snapshot => {
+        userClaimedTasks.clear();
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          userClaimedTasks.add(data.taskId);
+        });
+        renderQuickTasks();
+        renderAllTasks();
+      });
+
+      // 3. Listen to Announcements (Latest 1)
+      db.collection('announcements').orderBy('createdAt', 'desc').limit(1).onSnapshot(snapshot => {
+        if (!snapshot.empty) {
+          const latestAnn = snapshot.docs[0].data();
+          renderAnnouncement(latestAnn);
+        } else {
+          document.getElementById('dashAnnouncement').innerText = "Welcome to Mini App!";
+        }
+      });
+
+      // 4. Listen to Tasks Collection
+      db.collection('tasks').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+        allTasks = [];
+        snapshot.forEach(doc => {
+          allTasks.push({ id: doc.id, ...doc.data() });
+        });
+        renderQuickTasks();
+        renderAllTasks();
+      });
+
+      // 5. Listen to User's Recent 3 Withdrawals
+      db.collection('withdrawals')
+        .where('userId', '==', userIdStr)
+        .orderBy('createdAt', 'desc')
+        .limit(3)
+        .onSnapshot(snapshot => {
+          const withdrawals = [];
+          snapshot.forEach(doc => withdrawals.push({ id: doc.id, ...doc.data() }));
+          renderRecentWithdrawals(withdrawals);
+        });
+    }
+
+    // ==========================================
+    // RENDERING FUNCTIONS
+    // ==========================================
+
+    function renderDashboard() {
+      if (!currentUserData) return;
+
+      document.getElementById('dashAvatar').src = currentUserData.photoURL || 'https://via.placeholder.com/50?text=User';
+      document.getElementById('dashName').innerText = currentUserData.name || 'Telegram User';
+      document.getElementById('dashId').innerText = `ID: ${currentUserData.id}`;
+
+      document.getElementById('statCoins').innerText = `₹${currentUserData.coins || 0}`;
+      document.getElementById('statReferrals').innerText = currentUserData.reffer || 0;
+      document.getElementById('statWithdrawals').innerText = `₹${currentUserData.totalWithdrawals || 0}`;
+      document.getElementById('statTasks').innerText = currentUserData.tasksCompleted || 0;
+
+      const refLink = `https://t.me/${BOT_USERNAME}?start=${currentUserData.id}`;
+      document.getElementById('dashRefLink').value = refLink;
+    }
+
+    function renderAnnouncement(ann) {
+      const banner = document.getElementById('dashAnnouncement');
+      if (ann && ann.title) {
+        banner.innerText = ann.title;
+      }
+    }
+
+    function renderQuickTasks() {
+      const container = document.getElementById('quickTasksContainer');
+      const topTasks = allTasks.slice(0, 3);
+
+      if (topTasks.length === 0) {
+        container.innerHTML = '<div class="empty-state">No quick tasks available right now.</div>';
+        return;
+      }
+
+      container.innerHTML = topTasks.map(task => buildTaskHTML(task)).join('');
+    }
+
+    function renderAllTasks() {
+      const container = document.getElementById('allTasksContainer');
+      const query = (document.getElementById('taskSearchInput').value || '').toLowerCase();
+
+      const filtered = allTasks.filter(t => 
+        (t.name && t.name.toLowerCase().includes(query)) || 
+        (t.type && t.type.toLowerCase().includes(query))
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-state">No tasks found matching query.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(task => buildTaskHTML(task)).join('');
+    }
+
+    function buildTaskHTML(task) {
+      const isClaimed = userClaimedTasks.has(task.id);
+      return `
+        <div class="task-card">
+          <div class="task-details">
+            <span class="task-type">${escapeHtml(task.type || 'Task')}</span>
+            <h4>${escapeHtml(task.name)}</h4>
+            <div class="task-reward">+${task.reward} Coins</div>
+          </div>
+          <div class="task-actions">
+            <a href="${escapeHtml(task.link)}" target="_blank" class="btn btn-secondary">Open</a>
+            ${isClaimed 
+              ? `<button class="btn btn-disabled" disabled>Claimed</button>`
+              : `<button class="btn btn-success" onclick="claimTask('${task.id}', ${task.reward})">Claim</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRecentWithdrawals(list) {
+      const container = document.getElementById('recentWithdrawalsContainer');
+      if (list.length === 0) {
+        container.innerHTML = '<div class="empty-state">No recent withdrawal requests.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(w => `
+        <div class="task-card">
+          <div>
+            <h4 style="font-size:14px;">₹${w.amount} to UPI</h4>
+            <div style="font-size:11px; color:var(--hint-color);">${w.upi}</div>
+          </div>
+          <div>
+            <span class="badge badge-${w.status}">${w.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderProfile() {
+      if (!currentUserData) return;
+
+      document.getElementById('profAvatar').src = currentUserData.photoURL || 'https://via.placeholder.com/50?text=User';
+      document.getElementById('profName').innerText = currentUserData.name || 'Telegram User';
+      document.getElementById('profId').innerText = `ID: ${currentUserData.id}`;
+
+      document.getElementById('profRefferBy').innerText = currentUserData.refferBy || 'None';
+      document.getElementById('profReferrals').innerText = currentUserData.reffer || 0;
+      document.getElementById('profWithdrawals').innerText = `₹${currentUserData.totalWithdrawals || 0}`;
+      document.getElementById('profCoins').innerText = currentUserData.coins || 0;
+    }
+
+    // ==========================================
+    // ACTIONS & TRANSACTIONS
+    // ==========================================
+
+    async function claimTask(taskId, reward) {
+      if (!tgUser || !tgUser.id) return;
+      const uId = tgUser.id.toString();
+      const claimRef = db.collection('user_claims').doc(`${uId}_${taskId}`);
+      const userRef = db.collection('users').doc(uId);
+
+      try {
+        // Firestore Transaction to Prevent Double Claiming
+        await db.runTransaction(async (transaction) => {
+          const claimDoc = await transaction.get(claimRef);
+          if (claimDoc.exists) {
+            throw new Error("ALREADY_CLAIMED");
+          }
+
+          transaction.set(claimRef, {
+            userId: uId,
+            taskId: taskId,
+            claimedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+
+          transaction.update(userRef, {
+            coins: firebase.firestore.FieldValue.increment(Number(reward)),
+            tasksCompleted: firebase.firestore.FieldValue.increment(1)
+          });
+        });
+
+        showToast(`🎉 Reward Claimed! +${reward} Coins`, "success");
+      } catch (err) {
+        if (err.message === "ALREADY_CLAIMED") {
+          showToast("⚠️ You have already claimed this task!", "warning");
+        } else {
+          console.error(err);
+          showToast("Failed to claim task reward", "error");
+        }
+      }
+    }
+
+    async function submitWithdrawal(e) {
+      e.preventDefault();
+      if (!tgUser || !tgUser.id) return;
+
+      const upi = document.getElementById('withdrawUpi').value.trim();
+      const amount = Number(document.getElementById('withdrawAmount').value);
+
+      if (!upi || !amount || amount <= 0) {
+        showToast("Please enter a valid UPI ID and Amount", "error");
+        return;
+      }
+
+      if ((currentUserData.coins || 0) < amount) {
+        showToast("Insufficient Coins balance!", "error");
+        return;
+      }
+
+      try {
+        // Atomic deduction transaction
+        await db.runTransaction(async (transaction) => {
+          const userRef = db.collection('users').doc(tgUser.id.toString());
+          const userDoc = await transaction.get(userRef);
+          const currentCoins = userDoc.data().coins || 0;
+
+          if (currentCoins < amount) {
+            throw new Error("INSUFFICIENT_FUNDS");
+          }
+
+          transaction.update(userRef, {
+            coins: firebase.firestore.FieldValue.increment(-amount)
+          });
+
+          const withdrawRef = db.collection('withdrawals').doc();
+          transaction.set(withdrawRef, {
+            userId: tgUser.id.toString(),
+            upi: upi,
+            amount: amount,
+            status: "pending",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+
+        showToast("Withdrawal request submitted successfully!", "success");
+        document.getElementById('withdrawalForm').reset();
+      } catch (err) {
+        if (err.message === "INSUFFICIENT_FUNDS") {
+          showToast("Insufficient coin balance!", "error");
+        } else {
+          console.error(err);
+          showToast("Failed to submit request", "error");
+        }
+      }
+    }
+
+    // Monetag Permanent Watch Ads Logic
+    function watchAdTask() {
+      showToast("Loading Video Ad... Please wait", "info");
+
+      // Check if Monetag / Ad Tag is active or fallback simulation
+      if (window.show_8888888) {
+        window.show_8888888().then(() => grantAdReward()).catch(() => grantAdReward());
+      } else {
+        // Fallback Ad simulation timer
+        setTimeout(async () => {
+          await grantAdReward();
+        }, 3000);
+      }
+    }
+
+    async function grantAdReward() {
+      if (!tgUser || !tgUser.id) return;
+      try {
+        const userRef = db.collection('users').doc(tgUser.id.toString());
+        await userRef.update({
+          coins: firebase.firestore.FieldValue.increment(50)
+        });
+        showToast("🎬 Ad Watched! +50 Coins added to wallet!", "success");
+      } catch (err) {
+        showToast("Error rewarding ad coins", "error");
+      }
+    }
+
+    // ==========================================
+    // UTILITIES
+    // ==========================================
+
+    function switchTabs(tabName, btnElement) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const targetTab = document.getElementById(`tab-${tabName}`);
+      if (targetTab) targetTab.classList.add('active');
+
+      if (btnElement) {
+        btnElement.classList.add('active');
+      } else {
+        const navItems = document.querySelectorAll('.nav-item');
+        if (tabName === 'dashboard') navItems[0].classList.add('active');
+        if (tabName === 'tasks') navItems[1].classList.add('active');
+        if (tabName === 'withdrawals') navItems[2].classList.add('active');
+        if (tabName === 'profile') navItems[3].classList.add('active');
+      }
+    }
+
+    function copyReferralLink() {
+      const link = document.getElementById('dashRefLink').value;
+      navigator.clipboard.writeText(link).then(() => {
+        showToast("Referral link copied to clipboard!", "success");
+      }).catch(() => {
+        showToast("Failed to copy link", "error");
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerText = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function getUrlParameter(name) {
+      name = name.replace(/[\[]/, '\\[').replace(/[\]]/, '\\]');
+      const regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
+      const results = regex.exec(location.search);
+      return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
